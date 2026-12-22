@@ -715,7 +715,8 @@ class AuthController extends ApiController
         if (! $user) {
             $user = User::create([
                 'name'            => $name ?? 'User',
-                'email'           => $email ?? $data['provider'] . '_' . $socialId . '@gmail.com',
+                // Never invent an address at a real provider: someone could own it.
+                'email'           => $email ?? $data['provider'] . '_' . $socialId . '@no-email.invalid',
                 'password'        => Str::random(40),
                 'role'            => 'passenger',
                 'social_provider' => $data['provider'],
@@ -746,15 +747,18 @@ class AuthController extends ApiController
         if (! $res->successful()) return [null, null, null, null];
 
         $payload  = $res->json();
-        $audience = $payload['aud'] ?? '';
-        if (! str_starts_with($audience, config('services.google.client_id', ''))) {
+        // Only tokens issued to our own apps. Without this, a token any other app
+        // obtained for a user would sign in here as that user.
+        $audience = (string) ($payload['aud'] ?? '');
+        if (! str_starts_with($audience, config('services.google.project_number') . '-')) {
             return [null, null, null, null];
         }
+        $verified = filter_var($payload['email_verified'] ?? false, FILTER_VALIDATE_BOOLEAN);
 
         return [
             $payload['sub']     ?? null,
             $payload['name']    ?? null,
-            $payload['email']   ?? null,
+            $verified ? ($payload['email'] ?? null) : null,
             $payload['picture'] ?? null,
         ];
     }

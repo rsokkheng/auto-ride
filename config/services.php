@@ -42,6 +42,8 @@ return [
     'google' => [
         'client_id'     => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        // Firebase project number: every OAuth client id of our apps starts with it.
+        'project_number' => env('GOOGLE_PROJECT_NUMBER') ?: '302191973529',
     ],
 
     'facebook' => [
