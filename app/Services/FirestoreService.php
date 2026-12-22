@@ -403,6 +403,32 @@ class FirestoreService
      * Partial field update using Firestore updateMask.
      * Each field path must be a separate query param — NOT comma-joined.
      */
+    /** Removes chat documents (conversation and its messages), e.g. on account deletion. */
+    public function deleteChat(int $conversationId, array $messageIds): void
+    {
+        foreach ($messageIds as $id) $this->delete(self::C_MESSAGES, (string) $id);
+        $this->delete(self::C_CHATS, (string) $conversationId);
+    }
+
+    private function delete(string $collection, string $docId): void
+    {
+        $projectId = $this->projectId();
+        $token     = $this->token();
+        if (! $projectId || ! $token) return;
+
+        try {
+            $response = Http::withToken($token)->delete(
+                "https://firestore.googleapis.com/v1/projects/{$projectId}/databases/(default)/documents/{$collection}/{$docId}");
+            if ($response->failed() && $response->status() !== 404) {
+                Log::error('FirestoreService: delete failed', [
+                    'collection' => $collection, 'doc_id' => $docId, 'status' => $response->status(),
+                ]);
+            }
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+
     private function patch(string $collection, string $docId, array $data): void
     {
         $projectId = $this->projectId();

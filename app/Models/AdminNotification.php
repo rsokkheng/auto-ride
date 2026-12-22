@@ -19,6 +19,7 @@ class AdminNotification extends Model
     public const RENTAL_ORDER    = 'RENTAL_ORDER';
     public const PAYMENT_SUCCESS = 'PAYMENT_SUCCESS';
     public const ORDER_CANCELLED = 'ORDER_CANCELLED';
+    public const SOS_ALERT       = 'SOS_ALERT';
 
     public const CATEGORIES = ['purchase', 'rental', 'system'];
 
@@ -28,10 +29,12 @@ class AdminNotification extends Model
         self::RENTAL_ORDER    => ['fa-calendar-days', 'red'],
         self::PAYMENT_SUCCESS => ['fa-circle-dollar-to-slot', 'blue'],
         self::ORDER_CANCELLED => ['fa-ban', 'amber'],
+        self::SOS_ALERT       => ['fa-triangle-exclamation', 'red'],
     ];
 
     public const KIND_MARKETPLACE = 'marketplace_order';
     public const KIND_CAR_RENTAL  = 'car_rental';
+    public const KIND_SAFETY      = 'safety_incident';
 
     protected $fillable = [
         'user_id',
@@ -74,9 +77,11 @@ class AdminNotification extends Model
     /** The admin page where this order can be confirmed / rejected / handled. */
     public function orderUrl(): string
     {
-        return $this->order_kind === self::KIND_CAR_RENTAL
-            ? route('admin.car-rentals', ['id' => $this->order_id])
-            : route('admin.marketplace-orders', ['id' => $this->order_id]);
+        return match ($this->order_kind) {
+            self::KIND_CAR_RENTAL => route('admin.car-rentals', ['id' => $this->order_id]),
+            self::KIND_SAFETY     => route('admin.safety.show', $this->order_id),
+            default               => route('admin.marketplace-orders', ['id' => $this->order_id]),
+        };
     }
 
     /** Unread counts per dropdown tab, plus 'all'. */

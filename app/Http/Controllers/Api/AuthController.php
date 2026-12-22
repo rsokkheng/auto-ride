@@ -4,12 +4,17 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\Delivery;
 use App\Models\DriverDevice;
+use App\Models\ChatConversation;
+use App\Models\ChatMessage;
+use App\Models\DriverDocument;
 use App\Models\PhoneOtp;
 use App\Models\Ride;
 use App\Models\User;
+use App\Services\FirestoreService;
 use App\Services\SmsService;
 use App\Support\GuestPhoneToken;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -152,7 +157,21 @@ class AuthController extends ApiController
             ], 422);
         }
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($user) {
+        // Chats (both sides of each conversation: they are about this person's
+        // trips) and driver documents (ID card, licence…) go with the account.
+        $conversations = ChatConversation::where('passenger_id', $user->id)
+            ->orWhere('driver_id', $user->id)->with('messages:id,conversation_id,attachment_url')->get();
+        $documents = DriverDocument::where('driver_id', $user->id)->get();
+        $files = $conversations->flatMap(fn ($c) => $c->messages->pluck('attachment_url'))
+            ->filter()->map(fn ($url) => Str::after(parse_url($url, PHP_URL_PATH) ?? '', '/storage/'))
+            ->merge($documents->pluck('file_path'))
+            ->push($user->avatar && ! Str::startsWith($user->avatar, ['http://', 'https://']) ? $user->avatar : null)
+            ->filter()->unique()->values();
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($user, $conversations, $documents) {
+            ChatMessage::whereIn('conversation_id', $conversations->pluck('id'))->delete();
+            ChatConversation::whereKey($conversations->pluck('id'))->delete();
+            DriverDocument::whereKey($documents->pluck('id'))->delete();
             DriverDevice::where('user_id', $user->id)->delete();
             \Illuminate\Support\Facades\DB::table('biometric_devices')->where('user_id', $user->id)->delete();
             \Illuminate\Support\Facades\DB::table('linked_accounts')
@@ -179,6 +198,16 @@ class AuthController extends ApiController
                 'current_longitude'        => null,
                 'status_note'              => 'account_deleted',
             ])->save();
+        });
+
+        // Files and Firestore copies after the response: a slow network call
+        // must not fail a deletion that is already done.
+        app()->terminating(function () use ($files, $conversations) {
+            Storage::disk('public')->delete($files->all());
+            $firestore = app(FirestoreService::class);
+            foreach ($conversations as $c) {
+                $firestore->deleteChat($c->id, $c->messages->pluck('id')->all());
+            }
         });
 
         return $this->success(['message' => 'Your account has been deleted.']);
@@ -765,6 +794,14 @@ class AuthController extends ApiController
 
     private function verifyFacebook(string $token): array
     {
+        // Only tokens issued to our own Facebook app (none is set up yet, so
+        // Facebook sign-in stays off). Without this check, a token any other
+        // Facebook app obtained for a user would sign in here as that user.
+        $appId = (string) config('services.facebook.app_id');
+        if ($appId === '') return [null, null, null, null];
+        $app = Http::get('https://graph.facebook.com/app', ['access_token' => $token]);
+        if (! $app->successful() || (string) $app->json('id') !== $appId) return [null, null, null, null];
+
         $res = Http::get('https://graph.facebook.com/me', [
             'fields'       => 'id,name,email,picture',
             'access_token' => $token,

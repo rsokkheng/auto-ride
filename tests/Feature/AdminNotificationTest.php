@@ -125,6 +125,30 @@ class AdminNotificationTest extends TestCase
         $this->assertSame([$allowed->id], AdminNotification::pluck('user_id')->all());
     }
 
+    public function test_sos_alerts_every_admin_even_without_the_shop_permission(): void
+    {
+        Permission::create(['name' => 'manage-deliveries', 'guard_name' => 'web']);
+        $admins = User::factory()->count(2)->create(['role' => 'admin']);
+        $user = User::factory()->create(['role' => 'passenger', 'name' => 'Dara', 'phone' => '012345678',
+            'api_token' => 'sos-token', 'token_expires_at' => now()->addHour()]);
+
+        $this->withToken('sos-token')->postJson('/api/v1/safety-incidents', [
+            'incident_type' => 'sos', 'description' => 'SOS pressed in the app (dialling 117).',
+        ])->assertCreated();
+
+        $this->assertSame(2, AdminNotification::where('type', AdminNotification::SOS_ALERT)->count());
+        $n = AdminNotification::where('user_id', $admins[0]->id)->sole();
+        $this->assertSame('Dara · 012345678', $n->message);
+        $this->assertStringContainsString('No active trip', $n->data['detail']);
+        $this->assertSame(route('admin.safety.show', $n->order_id), $n->orderUrl());
+
+        // Other incident types stay in the safety list only.
+        $this->withToken('sos-token')->postJson('/api/v1/safety-incidents', [
+            'incident_type' => 'harassment', 'description' => 'x',
+        ])->assertCreated();
+        $this->assertSame(2, AdminNotification::count());
+    }
+
     public function test_feed_open_and_mark_all_read(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

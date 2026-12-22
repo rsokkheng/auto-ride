@@ -53,4 +53,23 @@ class SocialLoginTest extends TestCase
         $this->google(['aud' => '302191973529-abc.apps.googleusercontent.com', 'email' => null])->assertOk();
         $this->assertStringEndsWith('@no-email.invalid', User::first()->email);
     }
+
+    public function test_facebook_is_off_without_an_app_id_and_rejects_other_apps(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([
+            'graph.facebook.com/app*' => Http::response(['id' => '111']),
+            'graph.facebook.com/me*'  => Http::response(['id' => 'fb-1', 'name' => 'Dara', 'email' => 'dara@example.com']),
+        ]);
+        $login = fn () => $this->postJson('/api/v1/auth/social', ['provider' => 'facebook', 'token' => 'x']);
+
+        config(['services.facebook.app_id' => null]);
+        $login()->assertUnauthorized();
+        config(['services.facebook.app_id' => '999']);
+        $login()->assertUnauthorized();
+        $this->assertSame(0, User::count());
+
+        config(['services.facebook.app_id' => '111']);
+        $login()->assertOk();
+    }
 }

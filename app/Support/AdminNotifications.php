@@ -6,6 +6,7 @@ use App\Events\RealtimeUpdate;
 use App\Models\AdminNotification;
 use App\Models\CarRental;
 use App\Models\MarketplaceOrder;
+use App\Models\SafetyIncident;
 use App\Models\User;
 use App\Services\FcmService;
 use Carbon\CarbonInterface;
@@ -16,7 +17,7 @@ use Spatie\Permission\Models\Permission;
 use Throwable;
 
 /**
- * Admin-panel alerts for shop purchases and rentals.
+ * Admin-panel alerts for shop purchases, rentals and SOS.
  *
  * Hooked at the model level (like ShopNotifications) so orders from any path —
  * app, guest checkout, seller panel — reach the admin bell. Each alert is
@@ -43,6 +44,11 @@ class AdminNotifications
             if ($o->wasChanged('payment_status') && $o->payment_status === 'paid') {
                 self::later(fn () => self::orderPaid($o));
             }
+        });
+
+        // SOS from the app (it also dials 117/119): every admin, at once.
+        SafetyIncident::created(function (SafetyIncident $i) {
+            if ($i->incident_type === 'sos') self::later(fn () => self::sosPressed($i));
         });
 
         CarRental::created(fn (CarRental $r) => self::later(fn () => self::rentalBooked($r)));
@@ -163,11 +169,28 @@ class AdminNotifications
         return '#CR' . str_pad((string) $r->id, 6, '0', STR_PAD_LEFT) . ' - ' . $title;
     }
 
+    // ── Safety ────────────────────────────────────────────────────────────────
+
+    private static function sosPressed(SafetyIncident $i): void
+    {
+        $i->loadMissing('user');
+        $who  = $i->user?->name ?? 'User #' . $i->user_id;
+        $trip = $i->ride_id ? 'Ride #' . $i->ride_id : ($i->delivery_id ? 'Delivery #' . $i->delivery_id : 'No active trip');
+
+        self::notify(
+            AdminNotification::SOS_ALERT, 'system', AdminNotification::KIND_SAFETY, $i->id,
+            'SOS pressed',
+            trim($who . ' · ' . ($i->user?->phone ?? '')),
+            ['detail' => $trip . ' · ' . $i->description, 'customer' => $who],
+            User::where('role', 'admin')->get(),
+        );
+    }
+
     // ── Shared ────────────────────────────────────────────────────────────────
 
-    private static function notify(string $type, string $category, string $kind, int $orderId, string $title, string $message, array $data): void
+    private static function notify(string $type, string $category, string $kind, int $orderId, string $title, string $message, array $data, ?Collection $to = null): void
     {
-        $recipients = self::recipients();
+        $recipients = $to ?? self::recipients();
         foreach ($recipients as $admin) {
             $n = AdminNotification::create([
                 'user_id'    => $admin->id,

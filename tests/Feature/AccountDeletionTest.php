@@ -2,11 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Models\ChatConversation;
+use App\Models\ChatMessage;
+use App\Models\DriverDocument;
 use App\Models\Ride;
 use App\Models\User;
 use App\Models\UserSavedPlace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /** Google Play requires apps with sign-up to let users delete their account. */
@@ -59,6 +63,34 @@ class AccountDeletionTest extends TestCase
 
         // The old session no longer works.
         $this->withToken($token)->getJson('/api/v1/auth/me')->assertUnauthorized();
+    }
+
+    public function test_chats_driver_documents_and_files_are_deleted(): void
+    {
+        Storage::fake('public');
+        $driver = $this->user('driver');
+        $other  = $this->user();
+        Storage::disk('public')->put("driver-documents/{$driver->id}/id_card_x.jpg", 'id');
+        Storage::disk('public')->put('chat/images/a.jpg', 'img');
+        Storage::disk('public')->put('avatars/me.jpg', 'face');
+        $driver->forceFill(['avatar' => 'avatars/me.jpg'])->save();
+        DriverDocument::create(['driver_id' => $driver->id, 'type' => 'id_card',
+            'file_path' => "driver-documents/{$driver->id}/id_card_x.jpg", 'status' => 'approved']);
+        $chat = ChatConversation::create(['passenger_id' => $other->id, 'driver_id' => $driver->id]);
+        ChatMessage::create(['conversation_id' => $chat->id, 'sender_id' => $other->id, 'message' => 'I am at the gate',
+            'type' => 'image', 'attachment_url' => 'https://api.test/storage/chat/images/a.jpg']);
+        $unrelated = ChatConversation::create(['passenger_id' => $other->id]);
+
+        $this->withToken($driver->api_token)->deleteJson('/api/v1/auth/account')->assertOk();
+        $this->app->terminate();
+
+        $this->assertFalse(ChatConversation::whereKey($chat->id)->exists());
+        $this->assertSame(0, ChatMessage::count());
+        $this->assertTrue(ChatConversation::whereKey($unrelated->id)->exists());
+        $this->assertSame(0, DriverDocument::count());
+        Storage::disk('public')->assertMissing("driver-documents/{$driver->id}/id_card_x.jpg");
+        Storage::disk('public')->assertMissing('chat/images/a.jpg');
+        Storage::disk('public')->assertMissing('avatars/me.jpg');
     }
 
     public function test_cannot_delete_during_an_active_trip(): void
