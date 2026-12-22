@@ -26,6 +26,22 @@ Route::get('/', function () {
 // Google Play requires in the store listing.
 Route::view('/delete-account', 'delete-account')->name('account.delete');
 
+// Public Privacy Policy — the App Store / Play listing link and the app's
+// PRIVACY_URL. Text: resources/legal/privacy-policy.md. The contact email is
+// the same MAIL_FROM_ADDRESS the delete-account page shows.
+Route::get('/privacy', function () {
+    $email = e(config('mail.from.address'));
+    $md = str_replace('{{CONTACT_EMAIL}}', "[{$email}](mailto:{$email})",
+        file_get_contents(resource_path('legal/privacy-policy.md')));
+
+    return response()
+        ->view('legal', [
+            'title' => 'Privacy Policy',
+            'html'  => \Illuminate\Support\Str::markdown($md, ['html_input' => 'strip', 'allow_unsafe_links' => false]),
+        ])
+        ->header('Cache-Control', 'public, max-age=300');
+})->name('legal.privacy');
+
 Route::get('admin/login', [AdminController::class, 'showLogin'])->name('admin.login');
 Route::post('admin/login', [AdminController::class, 'login'])->middleware('throttle:login')->name('admin.login.post');
 Route::post('admin/logout', [AdminController::class, 'logout'])->name('admin.logout');
