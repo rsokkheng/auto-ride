@@ -35,6 +35,7 @@ class FcmService
         'delivery_requested' => ['booking',  'booking_alerts'],
         'ride_accepted'      => ['accepted', 'ride_updates'],
         'delivery_accepted'  => ['accepted', 'ride_updates'],
+        'driver_arrived'     => ['accepted', 'ride_updates'],
     ];
 
     private ?string $accessToken = null;
