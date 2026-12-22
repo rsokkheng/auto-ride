@@ -76,7 +76,7 @@ class DriverDocumentController extends ApiController
             ->first();
 
         if ($existing) {
-            Storage::disk('public')->delete($existing->file_path);
+            $existing->deleteFile();
             $existing->delete();
         }
 
@@ -85,7 +85,7 @@ class DriverDocumentController extends ApiController
         $path = $file->storeAs(
             'driver-documents/' . $user->id,
             $data['type'] . '_' . Str::random(8) . '.' . $ext,
-            'public'
+            DriverDocument::DISK
         );
 
         $doc = DriverDocument::create([
@@ -103,6 +103,22 @@ class DriverDocumentController extends ApiController
             'file_url'   => $doc->file_url,
             'message'    => 'Document uploaded. Admin will review it shortly.',
         ], 201);
+    }
+
+    /**
+     * GET /v1/driver-documents/{document}/file  (signed link from file_url)
+     */
+    public function file(DriverDocument $document)
+    {
+        foreach ([DriverDocument::DISK, 'public'] as $disk) {
+            if ($document->file_path && Storage::disk($disk)->exists($document->file_path)) {
+                return Storage::disk($disk)->response($document->file_path, null, [
+                    'Cache-Control'          => 'private, no-store',
+                    'X-Content-Type-Options' => 'nosniff',
+                ]);
+            }
+        }
+        abort(404);
     }
 
     /**

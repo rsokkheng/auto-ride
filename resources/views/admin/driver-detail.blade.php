@@ -164,17 +164,17 @@
                     <div class="card-body py-2">
                         <div class="row align-items-center">
                             <div class="col-md-5">
-                                @php $ext = strtolower(pathinfo($doc->file_path, PATHINFO_EXTENSION)); @endphp
+                                @php $ext = strtolower(pathinfo($doc->file_path, PATHINFO_EXTENSION)); $fileUrl = $doc->file_url; @endphp
                                 @if(in_array($ext, ['jpg','jpeg','png','webp']))
-                                    <a href="{{ asset('storage/' . $doc->file_path) }}" target="_blank">
-                                        <img src="{{ asset('storage/' . $doc->file_path) }}" class="img-fluid rounded" style="max-height:160px;object-fit:cover;width:100%;">
+                                    <a href="{{ $fileUrl }}" target="_blank">
+                                        <img src="{{ $fileUrl }}" class="img-fluid rounded" style="max-height:160px;object-fit:cover;width:100%;">
                                     </a>
                                 @elseif($ext === 'pdf')
-                                    <a href="{{ asset('storage/' . $doc->file_path) }}" target="_blank" class="btn btn-outline-secondary btn-sm">
+                                    <a href="{{ $fileUrl }}" target="_blank" class="btn btn-outline-secondary btn-sm">
                                         <i class="fas fa-file-pdf mr-1 text-danger"></i> View PDF
                                     </a>
                                 @else
-                                    <a href="{{ asset('storage/' . $doc->file_path) }}" target="_blank" class="btn btn-outline-secondary btn-sm">
+                                    <a href="{{ $fileUrl }}" target="_blank" class="btn btn-outline-secondary btn-sm">
                                         <i class="fas fa-file mr-1"></i> View File
                                     </a>
                                 @endif

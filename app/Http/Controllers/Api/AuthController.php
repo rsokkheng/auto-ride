@@ -164,7 +164,6 @@ class AuthController extends ApiController
         $documents = DriverDocument::where('driver_id', $user->id)->get();
         $files = $conversations->flatMap(fn ($c) => $c->messages->pluck('attachment_url'))
             ->filter()->map(fn ($url) => Str::after(parse_url($url, PHP_URL_PATH) ?? '', '/storage/'))
-            ->merge($documents->pluck('file_path'))
             ->push($user->avatar && ! Str::startsWith($user->avatar, ['http://', 'https://']) ? $user->avatar : null)
             ->filter()->unique()->values();
 
@@ -202,8 +201,9 @@ class AuthController extends ApiController
 
         // Files and Firestore copies after the response: a slow network call
         // must not fail a deletion that is already done.
-        app()->terminating(function () use ($files, $conversations) {
+        app()->terminating(function () use ($files, $conversations, $documents) {
             Storage::disk('public')->delete($files->all());
+            $documents->each->deleteFile();
             $firestore = app(FirestoreService::class);
             foreach ($conversations as $c) {
                 $firestore->deleteChat($c->id, $c->messages->pluck('id')->all());

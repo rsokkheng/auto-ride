@@ -68,6 +68,7 @@ class AccountDeletionTest extends TestCase
     public function test_chats_driver_documents_and_files_are_deleted(): void
     {
         Storage::fake('public');
+        Storage::fake('local');
         $driver = $this->user('driver');
         $other  = $this->user();
         Storage::disk('public')->put("driver-documents/{$driver->id}/id_card_x.jpg", 'id');

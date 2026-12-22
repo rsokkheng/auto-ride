@@ -321,6 +321,8 @@ Route::prefix('v1')->group(function () {
 
     // ── Driver documents ──────────────────────────────────────────────────────
     Route::get('driver/documents', [DriverDocumentController::class, 'index']);
+    Route::get('driver-documents/{document}/file', [DriverDocumentController::class, 'file'])
+        ->name('driver-documents.file')->middleware('signed:relative');
     Route::post('driver/documents', [DriverDocumentController::class, 'upload']);
 
     // ── Safety features & contact aliases ────────────────────────────────────
