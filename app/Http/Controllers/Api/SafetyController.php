@@ -43,6 +43,12 @@ class SafetyController extends ApiController
             'status' => $data['status'] ?? 'pending',
         ]));
 
+        // Text the user's emergency contacts after the response, so a slow
+        // SMS gateway never delays the SOS (the app is dialling 117/119).
+        if ($incident->incident_type === 'sos') {
+            app()->terminating(fn () => app(\App\Services\EmergencyContactNotifier::class)->sos($incident));
+        }
+
         return $this->success(['incident' => $incident], 201);
     }
 

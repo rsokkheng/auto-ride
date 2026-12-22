@@ -140,8 +140,8 @@ class RideFeaturesController extends ApiController
 
         $ride->refresh();
 
-        // Notify emergency contacts
-        $this->notifyEmergencyContactsOfShare($user->id);
+        // Text contacts who asked to hear about shared trips (after the response).
+        app()->terminating(fn () => app(\App\Services\EmergencyContactNotifier::class)->tripShared($ride, $user));
 
         $expiresAt = $ride->completed_at?->addHours(24) ?? now()->addHours(24);
 
@@ -408,11 +408,5 @@ class RideFeaturesController extends ApiController
             'app_id'  => config('services.agora.app_id'),
             'uid'     => $user->id,
         ]);
-    }
-
-    private function notifyEmergencyContactsOfShare(int $_userId): void
-    {
-        // UserEmergencyContact::where('user_id', $_userId)->where('notify_on_trip_share', true)->get()
-        // → dispatch(new NotifyEmergencyContactJob($contact, $ride))
     }
 }
