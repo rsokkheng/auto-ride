@@ -6,7 +6,6 @@ use App\Models\CancellationPolicyTier;
 use App\Models\Ride;
 use App\Models\RideStop;
 use App\Models\PromoCode;
-use App\Models\UserEmergencyContact;
 use App\Services\AgoraService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -243,49 +242,6 @@ class RideFeaturesController extends ApiController
             'discount_amount' => $discount,
             'final_amount'    => max(0, $data['order_amount'] - $discount),
             'description'     => $promo->description,
-        ]);
-    }
-
-    // ── Fake call (safety feature) ────────────────────────────────────────────
-
-    public function fakeCall(Request $request)
-    {
-        $user = $this->authUser($request);
-        if (! $user) return $this->unauthorized();
-
-        // Returns a trigger token the Flutter app uses to show a fake incoming call screen
-        return $this->success([
-            'trigger' => 'fake_call',
-            'caller'  => ['name' => 'Mom', 'number' => '+855 963430534'],
-            'delay_seconds' => $request->input('delay_seconds', 5),
-        ]);
-    }
-
-    // ── SOS / Share to emergency contacts ────────────────────────────────────
-
-    public function sos(Request $request, Ride $ride)
-    {
-        $user = $this->authUser($request);
-        if (! $user || $ride->passenger_id !== $user->id) return $this->unauthorized();
-
-        $contacts = UserEmergencyContact::where('user_id', $user->id)
-            ->where('notify_on_sos', true)
-            ->get();
-
-        // In a real implementation, push an FCM/SMS to each contact.
-        // Here we return what would be sent.
-        $shareUrl = $ride->share_token ? url('/track/' . $ride->share_token) : null;
-
-        if (! $shareUrl) {
-            $ride->update(['share_token' => \Illuminate\Support\Str::random(32), 'share_active' => true]);
-            $ride->refresh();
-            $shareUrl = url('/track/' . $ride->share_token);
-        }
-
-        return $this->success([
-            'message'      => 'SOS sent to ' . $contacts->count() . ' emergency contact(s).',
-            'share_url'    => $shareUrl,
-            'contacts_notified' => $contacts->count(),
         ]);
     }
 

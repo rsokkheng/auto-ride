@@ -286,7 +286,6 @@ Route::prefix('v1')->group(function () {
     Route::post('rides/{ride}/stops/{stop}/arrive', [RideFeaturesController::class, 'markStopArrived']);
     Route::post('rides/{ride}/share', [RideFeaturesController::class, 'shareToken']);
     Route::delete('rides/{ride}/share', [RideFeaturesController::class, 'deactivateShare']);
-    Route::post('rides/{ride}/sos', [RideFeaturesController::class, 'sos']);
     Route::post('rides/{ride}/timeout', [RideFeaturesController::class, 'setPickupTimeout']);
 
     // ── Delivery features (stops, proof, live location) ───────────────────────
@@ -326,7 +325,6 @@ Route::prefix('v1')->group(function () {
     Route::post('driver/documents', [DriverDocumentController::class, 'upload']);
 
     // ── Safety features & contact aliases ────────────────────────────────────
-    Route::post('safety/fake-call', [RideFeaturesController::class, 'fakeCall']);
     Route::get('safety/contacts', [UserProfileController::class, 'emergencyContacts']);
     Route::post('safety/contacts', [UserProfileController::class, 'storeEmergencyContact']);
     Route::delete('safety/contacts/{contact}', [UserProfileController::class, 'destroyEmergencyContact']);
