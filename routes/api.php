@@ -33,7 +33,6 @@ use App\Http\Controllers\Api\AdminNotificationController;
 use App\Http\Controllers\Api\BannerController;
 use App\Http\Controllers\Api\PromoEventController;
 use App\Http\Controllers\Api\BiometricController;
-use App\Http\Controllers\Api\HelmetDetectionController;
 use App\Http\Controllers\Api\MembershipController;
 use App\Http\Controllers\Api\MultiAccountController;
 use App\Http\Controllers\Api\OnboardingController;
@@ -370,9 +369,6 @@ Route::prefix('v1')->group(function () {
 
     // ── In-app call token (Agora RTC) ─────────────────────────────────────────
     Route::post('rides/{ride}/call-token', [RideFeaturesController::class, 'callToken']);
-
-    // ── Helmet detection ──────────────────────────────────────────────────────
-    Route::post('driver/helmet-check', [HelmetDetectionController::class, 'check']);
 
     // ── Voucher store ─────────────────────────────────────────────────────────
     Route::get('vouchers', [VoucherController::class, 'index']);

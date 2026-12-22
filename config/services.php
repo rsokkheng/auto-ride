@@ -50,10 +50,6 @@ return [
         'app_id' => env('FACEBOOK_APP_ID'),
     ],
 
-    'google_vision' => [
-        'key' => env('GOOGLE_VISION_API_KEY'),
-    ],
-
     'agora' => [
         'app_id'      => env('AGORA_APP_ID'),
         'certificate' => env('AGORA_APP_CERTIFICATE'),

@@ -15,7 +15,7 @@ To provide the service, we ask for or collect the following information:
 - **Payments:** amount, method, status and reference number. We never receive your card number or bank password.
 - **Messages and photos** you send in chat or to support.
 - **Emergency contacts and safety reports.** If you choose, we text your emergency contacts when you press SOS or share a trip.
-- **Driver documents:** ID card, driving licence, vehicle details, bank details for payouts, and helmet photos. These are stored privately and only you and our staff can open them.
+- **Driver documents:** ID card, driving licence, vehicle details, and bank details for payouts. These are stored privately and only you and our staff can open them.
 - **Device information:** a notification token and basic device details, so we can send trip updates and keep your account secure.
 
 Fingerprint and face data stay on your phone. The app only learns whether the check succeeded. If you add another person's details, such as a delivery receiver or an emergency contact, please make sure they agree.
@@ -27,7 +27,6 @@ The app uses third-party services that may collect information used to identify 
 - [Google Play Services](https://policies.google.com/privacy)
 - [Google Maps](https://policies.google.com/privacy) (maps, routes and place search)
 - [Google Sign-In and Firebase](https://firebase.google.com/support/privacy) (sign-in, notifications and live trip data)
-- [Google Cloud Vision](https://cloud.google.com/terms/cloud-privacy-notice) (helmet photo checks for drivers)
 - [ABA PayWay](https://www.payway.com.kh) (payments)
 - [Plasgate](https://plasgate.com) (SMS: sign-in codes and alerts to your emergency contacts)
 
@@ -93,14 +92,14 @@ ROTEH APP ជាកម្មវិធីឥតគិតថ្លៃ សម្រ
 - **ការបង់ប្រាក់៖** ចំនួន វិធី ស្ថានភាព និងលេខយោង។ យើងមិនទទួលលេខកាត ឬពាក្យសម្ងាត់ធនាគារទេ។
 - **សារ និងរូបភាព** ដែលអ្នកផ្ញើក្នុងឆាត ឬទៅផ្នែកជំនួយ។
 - **ទំនាក់ទំនងបន្ទាន់ និងរបាយការណ៍សុវត្ថិភាព។** បើអ្នកជ្រើសរើស យើងផ្ញើ SMS ទៅទំនាក់ទំនងបន្ទាន់ ពេលអ្នកចុច SOS ឬចែករំលែកដំណើរ។
-- **ឯកសារអ្នកបើកបរ៖** អត្តសញ្ញាណប័ណ្ណ ប័ណ្ណបើកបរ ព័ត៌មានយានយន្ត ព័ត៌មានធនាគារ និងរូបថតមួកសុវត្ថិភាព។ ឯកសារទាំងនេះរក្សាទុកជាឯកជន មានតែអ្នក និងបុគ្គលិករបស់យើងប៉ុណ្ណោះដែលអាចបើកមើលបាន។
+- **ឯកសារអ្នកបើកបរ៖** អត្តសញ្ញាណប័ណ្ណ ប័ណ្ណបើកបរ ព័ត៌មានយានយន្ត និងព័ត៌មានធនាគារ។ ឯកសារទាំងនេះរក្សាទុកជាឯកជន មានតែអ្នក និងបុគ្គលិករបស់យើងប៉ុណ្ណោះដែលអាចបើកមើលបាន។
 - **ព័ត៌មានឧបករណ៍៖** token ជូនដំណឹង និងព័ត៌មានឧបករណ៍មូលដ្ឋាន ដើម្បីផ្ញើព័ត៌មានដំណើរ និងការពារគណនី។
 
 ស្នាមម្រាមដៃ និងទិន្នន័យមុខនៅតែក្នុងទូរស័ព្ទរបស់អ្នក។ បើអ្នកបញ្ចូលព័ត៌មានអ្នកដទៃ ដូចជាអ្នកទទួលអីវ៉ាន់ ឬទំនាក់ទំនងបន្ទាន់ សូមប្រាកដថាពួកគេយល់ព្រម។
 
 ## សេវាភាគីទីបី
 
-កម្មវិធីប្រើសេវាភាគីទីបី ដែលអាចប្រមូលព័ត៌មានសម្គាល់អ្នក៖ Google Play Services, Google Maps, Google Sign-In និង Firebase, Google Cloud Vision (ពិនិត្យរូបមួកសុវត្ថិភាព), ABA PayWay (ការបង់ប្រាក់) និង Plasgate (SMS)។ មើល link គោលការណ៍របស់ពួកគេនៅផ្នែកភាសាអង់គ្លេសខាងលើ។
+កម្មវិធីប្រើសេវាភាគីទីបី ដែលអាចប្រមូលព័ត៌មានសម្គាល់អ្នក៖ Google Play Services, Google Maps, Google Sign-In និង Firebase, ABA PayWay (ការបង់ប្រាក់) និង Plasgate (SMS)។ មើល link គោលការណ៍របស់ពួកគេនៅផ្នែកភាសាអង់គ្លេសខាងលើ។
 
 ## អ្នកដែលអាចមើលព័ត៌មានរបស់អ្នក
 
