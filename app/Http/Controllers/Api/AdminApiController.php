@@ -934,4 +934,146 @@ class AdminApiController extends ApiController
 
         return $this->ok($query->paginate((int) $request->input('per_page', 10)));
     }
+
+    // ── Promo codes (admin app) ──────────────────────────────────────────────
+    // The app's form is simple: code, discount (riel), max uses, expiry, active.
+    // Codes made on the web admin keep their own type (percent / fixed) and
+    // limits; the app only changes the fields it sends.
+
+    private static function promoRow(\App\Models\PromoCode $p): array
+    {
+        return [
+            'id'             => $p->id,
+            'code'           => $p->code,
+            'type'           => $p->type,
+            'discount'       => (int) $p->value,
+            'max_uses'       => $p->usage_limit,
+            'uses_remaining' => $p->usage_limit === null ? null : max(0, $p->usage_limit - (int) $p->used_count),
+            'used_count'     => (int) $p->used_count,
+            'service_type'   => $p->service_type,
+            'expires_at'     => $p->expires_at?->toIso8601String(),
+            'is_active'      => (bool) $p->active,
+        ];
+    }
+
+    private function promoInput(Request $request, ?\App\Models\PromoCode $promo = null): array
+    {
+        $creating = $promo === null;
+        $data = $request->validate([
+            'code'       => [$creating ? 'required' : 'sometimes', 'string', 'max:32', 'regex:/^[A-Za-z0-9_-]+$/',
+                             \Illuminate\Validation\Rule::unique('promo_codes', 'code')->ignore($promo?->id)],
+            'discount'   => [$creating ? 'required' : 'sometimes', 'integer', 'min:1', 'max:100000000'],
+            'max_uses'   => 'sometimes|nullable|integer|min:1',
+            'expires_at' => 'sometimes|nullable|date',
+            'is_active'  => 'sometimes|boolean',
+        ]);
+
+        $out = [];
+        if (array_key_exists('code', $data))       $out['code'] = strtoupper(trim($data['code']));
+        if (array_key_exists('discount', $data))   $out['value'] = $data['discount'];
+        if (array_key_exists('max_uses', $data))   $out['usage_limit'] = $data['max_uses'];
+        if (array_key_exists('is_active', $data))  $out['active'] = $data['is_active'];
+        if (array_key_exists('expires_at', $data)) {
+            // A bare date means "valid through that day" in Cambodia.
+            $out['expires_at'] = $data['expires_at'] === null ? null
+                : (preg_match('/^\d{4}-\d{2}-\d{2}$/', $data['expires_at'])
+                    ? \Carbon\Carbon::parse($data['expires_at'], config('ride.local_timezone', 'Asia/Phnom_Penh'))->endOfDay()
+                    : \Carbon\Carbon::parse($data['expires_at']));
+        }
+        if (isset($out['value']) && ($promo?->type ?? 'fixed') === 'percent' && $out['value'] > 100) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['discount' => 'A percent discount cannot be over 100.']);
+        }
+        return $out;
+    }
+
+    /** GET /api/v1/admin/promos */
+    public function promos(Request $request): JsonResponse
+    {
+        if (! $this->adminUser($request)) return $this->unauthorized();
+
+        return $this->ok(\App\Models\PromoCode::orderByDesc('id')->limit(500)->get()->map(fn ($p) => self::promoRow($p)));
+    }
+
+    /** POST /api/v1/admin/promos — a fixed riel discount for every service, one use per person. */
+    public function storePromo(Request $request): JsonResponse
+    {
+        if (! $this->adminUser($request)) return $this->unauthorized();
+
+        $promo = \App\Models\PromoCode::create($this->promoInput($request) + [
+            'type' => 'fixed', 'service_type' => 'all', 'per_user_limit' => 1, 'active' => true,
+        ]);
+
+        return $this->ok(self::promoRow($promo->fresh()), 'Promo code created.', 201);
+    }
+
+    /** PATCH /api/v1/admin/promos/{promo} */
+    public function updatePromo(Request $request, \App\Models\PromoCode $promo): JsonResponse
+    {
+        if (! $this->adminUser($request)) return $this->unauthorized();
+
+        $promo->update($this->promoInput($request, $promo));
+
+        return $this->ok(self::promoRow($promo->fresh()), 'Promo code updated.');
+    }
+
+    /** DELETE /api/v1/admin/promos/{promo} */
+    public function destroyPromo(Request $request, \App\Models\PromoCode $promo): JsonResponse
+    {
+        if (! $this->adminUser($request)) return $this->unauthorized();
+
+        $promo->delete();
+
+        return $this->ok(null, 'Promo code deleted.');
+    }
+
+    // ── Vehicle fares (admin app "Fares" tab) ────────────────────────────────
+    // One row per vehicle type in ride_pricing, the same prices FareService
+    // charges and the web admin edits.
+
+    private static function fareRow(RidePricing $p): array
+    {
+        return [
+            'id'           => $p->id,
+            'vehicle_type' => $p->service_type,
+            'name'         => $p->label,
+            'base_fare'    => (int) $p->base,
+            'per_km'       => (int) $p->per_km,
+            'per_min'      => (int) $p->per_min,
+            'booking_fee'  => (int) $p->booking_fee,
+            'minimum_fare' => (int) $p->minimum,
+            'is_active'    => (bool) $p->active,
+        ];
+    }
+
+    /** GET /api/v1/admin/fares */
+    public function fares(Request $request): JsonResponse
+    {
+        if (! $this->adminUser($request)) return $this->unauthorized();
+
+        return $this->ok(RidePricing::orderBy('service_type')->get()->map(fn ($p) => self::fareRow($p)));
+    }
+
+    /** PATCH /api/v1/admin/fares/{pricing} — base, per-km, minimum, active. */
+    public function updateFare(Request $request, RidePricing $pricing): JsonResponse
+    {
+        if (! $this->adminUser($request)) return $this->unauthorized();
+
+        $data = $request->validate([
+            'base_fare'    => 'sometimes|integer|min:0|max:10000000',
+            'per_km'       => 'sometimes|integer|min:0|max:10000000',
+            'minimum_fare' => 'sometimes|integer|min:0|max:10000000',
+            'is_active'    => 'sometimes|boolean',
+        ]);
+
+        $pricing->update(array_filter([
+            'base'    => $data['base_fare'] ?? null,
+            'per_km'  => $data['per_km'] ?? null,
+            'minimum' => $data['minimum_fare'] ?? null,
+            'active'  => $data['is_active'] ?? null,
+        ], fn ($v) => $v !== null));
+
+        \App\Services\FareService::clearCache();
+
+        return $this->ok(self::fareRow($pricing->fresh()), 'Fare updated.');
+    }
 }

@@ -402,6 +402,7 @@ Route::prefix('v1')->group(function () {
     Route::get('partner/packages',                      [\App\Http\Controllers\Api\PartnerPackageController::class, 'index']);
     Route::post('partner/packages',                     [\App\Http\Controllers\Api\PartnerPackageController::class, 'store']);
     Route::get('partner/packages/{delivery}',          [\App\Http\Controllers\Api\PartnerPackageController::class, 'show']);
+    Route::get('partner/packages/{delivery}/label',    [\App\Http\Controllers\Api\PartnerPackageController::class, 'label']);
     Route::post('partner/packages/{delivery}/cancel',  [\App\Http\Controllers\Api\PartnerPackageController::class, 'cancel']);
 
     // ── Partner Delivery ──────────────────────────────────────────────────────
@@ -551,9 +552,16 @@ Route::prefix('v1')->group(function () {
     Route::delete('admin/surge-zones/{zone}',          [AdminApiController::class, 'destroySurgeZone']);
     Route::post('admin/surge-zones/{zone}/toggle',     [AdminApiController::class, 'toggleSurgeZone']);
 
-    // Pricing / fares settings (both paths accepted)
+    // Promo codes (admin app)
+    Route::get('admin/promos',             [AdminApiController::class, 'promos']);
+    Route::post('admin/promos',            [AdminApiController::class, 'storePromo']);
+    Route::patch('admin/promos/{promo}',   [AdminApiController::class, 'updatePromo']);
+    Route::delete('admin/promos/{promo}',  [AdminApiController::class, 'destroyPromo']);
+
+    // Pricing settings, and per-vehicle fares (admin app)
     Route::get('admin/pricing',          [AdminApiController::class, 'pricing']);
-    Route::get('admin/fares',            [AdminApiController::class, 'pricing']);
+    Route::get('admin/fares',            [AdminApiController::class, 'fares']);
+    Route::patch('admin/fares/{pricing}', [AdminApiController::class, 'updateFare']);
     Route::put('admin/pricing/settings', [AdminApiController::class, 'updatePricing']);
     Route::put('admin/fares/settings',   [AdminApiController::class, 'updatePricing']);
 

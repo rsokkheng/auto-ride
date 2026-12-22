@@ -286,4 +286,26 @@ class PartnerPackageTest extends TestCase
         // Normal passengers can't export.
         $this->as($this->user())->get('/api/v1/partner/packages/report/export?format=pdf', ['Accept' => 'application/json'])->assertStatus(403);
     }
+
+    public function test_partner_gets_a_signed_printable_label_with_a_real_scan_code(): void
+    {
+        $p = $this->partner();
+        $id = $this->as($p)->postJson('/api/v1/partner/packages', $this->packagePayload())->json('data.package.id');
+        $d = Delivery::find($id);
+
+        $url = $this->as($p)->getJson("/api/v1/partner/packages/{$id}/label")->assertOk()->json('data.url');
+        $path = parse_url($url, PHP_URL_PATH) . '?' . parse_url($url, PHP_URL_QUERY);
+
+        $this->get($path)->assertOk()
+            ->assertSee('PKG-' . str_pad((string) $id, 6, '0', STR_PAD_LEFT))
+            ->assertSee('AUTORIDE:DELIVERY:' . $d->qr_token)
+            ->assertSee('Dara')
+            ->assertSee('40,000')
+            ->assertSee('Sokha Shop');
+
+        // Unsigned, tampered or another partner's package: no label.
+        $this->get(parse_url($url, PHP_URL_PATH))->assertForbidden();
+        $this->get(str_replace('signature=', 'signature=x', $path))->assertForbidden();
+        $this->as($this->partner())->getJson("/api/v1/partner/packages/{$id}/label")->assertUnauthorized();
+    }
 }

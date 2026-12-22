@@ -390,4 +390,12 @@ Route::prefix('seller')->middleware(\App\Http\Middleware\SellerAuth::class)->gro
 Route::middleware('signed')->group(function () {
     Route::get('statements/partner/{partner}',       [\App\Http\Controllers\PartnerStatementController::class, 'signedShow'])->name('statements.partner.signed');
     Route::get('statements/partner/{partner}/excel', [\App\Http\Controllers\PartnerStatementController::class, 'signedExcel'])->name('statements.partner.signed.excel');
+    // 80 mm thermal package label (Partner app → browser → print).
+    Route::get('labels/package/{delivery}', function (\App\Models\Delivery $delivery) {
+        abort_unless($delivery->partner_id && $delivery->qr_token, 404);
+        $delivery->loadMissing('partner.partnerProfile');
+
+        return response()->view('partner.package-label', ['d' => $delivery])
+            ->header('Cache-Control', 'private, no-store');
+    })->name('packages.label');
 });

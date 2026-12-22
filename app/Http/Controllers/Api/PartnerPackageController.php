@@ -260,6 +260,25 @@ class PartnerPackageController extends ApiController
         return $this->success(['package' => $this->format($delivery, true)]);
     }
 
+    /**
+     * GET /v1/partner/packages/{delivery}/label — a 30-minute browser link to
+     * the 80 mm thermal label (QR the driver scans, receiver, COD) to print.
+     */
+    public function label(Request $request, Delivery $delivery)
+    {
+        if ($deny = $this->denyUnlessPartner($user = $this->authUser($request))) return $deny;
+        if ($delivery->partner_id !== $user->id) return $this->unauthorized();
+
+        if (! $delivery->qr_token) $delivery->forceFill(['qr_token' => Str::random(32)])->save();
+
+        $expires = now()->addMinutes(30);
+
+        return $this->success([
+            'url'        => \Illuminate\Support\Facades\URL::temporarySignedRoute('packages.label', $expires, ['delivery' => $delivery->id]),
+            'expires_at' => $expires->toIso8601String(),
+        ]);
+    }
+
     /** POST /v1/partner/packages/{delivery}/cancel — until the driver picks it up. */
     public function cancel(Request $request, Delivery $delivery)
     {

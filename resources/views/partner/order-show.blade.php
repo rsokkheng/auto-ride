@@ -348,39 +348,26 @@
 @endsection
 
 @push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
 (function() {
     const QR_PAYLOAD = "AUTORIDE:DELIVERY:{{ $delivery->qr_token }}";
+    // Real QR (qrcode-generator) — drivers scan this to pick up / deliver.
     function generateQR(text, canvas) {
+        const qr = qrcode(0, 'M');
+        qr.addData(text);
+        qr.make();
+        const n = qr.getModuleCount(), quiet = 4, size = 240;
+        const cell = Math.floor(size / (n + quiet * 2));
+        const px = cell * (n + quiet * 2);
+        canvas.width = canvas.height = px;
         const ctx = canvas.getContext('2d');
-        const size = 200;
-        canvas.width = canvas.height = size;
         ctx.fillStyle = '#fff';
-        ctx.fillRect(0, 0, size, size);
-        ctx.strokeStyle = '#000';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(2, 2, size - 4, size - 4);
-        function finder(x, y) {
-            ctx.fillStyle = '#000'; ctx.fillRect(x, y, 49, 49);
-            ctx.fillStyle = '#fff'; ctx.fillRect(x+7, y+7, 35, 35);
-            ctx.fillStyle = '#000'; ctx.fillRect(x+14, y+14, 21, 21);
-        }
-        finder(10, 10); finder(size-59, 10); finder(10, size-59);
-        let hash = 0;
-        for (let i = 0; i < text.length; i++) hash = ((hash << 5) - hash) + text.charCodeAt(i);
+        ctx.fillRect(0, 0, px, px);
         ctx.fillStyle = '#000';
-        const modules = 21;
-        const mSize = Math.floor((size - 40) / modules);
-        for (let r = 0; r < modules; r++) {
-            for (let c = 0; c < modules; c++) {
-                if ((r < 7 && c < 7) || (r < 7 && c > modules-8) || (r > modules-8 && c < 7)) continue;
-                if ((hash >> ((r * modules + c) % 32)) & 1) ctx.fillRect(20 + c*mSize, 20 + r*mSize, mSize-1, mSize-1);
-            }
-        }
-        ctx.fillStyle = 'rgba(0,0,0,0.5)';
-        ctx.font = '9px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('#{{ $delivery->id }}', size/2, size - 14);
+        for (let r = 0; r < n; r++)
+            for (let c = 0; c < n; c++)
+                if (qr.isDark(r, c)) ctx.fillRect((c + quiet) * cell, (r + quiet) * cell, cell, cell);
     }
     document.addEventListener('DOMContentLoaded', function() {
         const c = document.getElementById('qr-canvas');
