@@ -89,7 +89,8 @@ class RideDispatchService
 
         $limit  = (int) PricingSetting::get('ride_dispatch_limit', config('ride.dispatch_limit', 10));
         $radius = $tiers[$tier];
-        $tried  = $ride->tried_driver_ids ?? [];
+        // Drivers who blocked this passenger, or were blocked by them, are never offered the ride.
+        $tried  = array_merge($ride->tried_driver_ids ?? [], \App\Models\UserBlock::idsBlockedWith((int) $ride->passenger_id));
 
         $ranked = $this->matcher
             ->findDrivers((float) $ride->pickup_lat, (float) $ride->pickup_lng, $limit, $radius, service: 'ride')
@@ -207,7 +208,7 @@ class RideDispatchService
      */
     private function alertSelfServeDrivers(Ride $ride, int $windowSeconds): void
     {
-        $tried  = $ride->tried_driver_ids ?? [];
+        $tried  = array_merge($ride->tried_driver_ids ?? [], \App\Models\UserBlock::idsBlockedWith((int) $ride->passenger_id));
         $tiers  = $this->radiusTiers();
         $nearby = $ride->pickup_lat !== null
             ? $this->matcher->findDrivers((float) $ride->pickup_lat, (float) $ride->pickup_lng, 30, (float) (end($tiers) ?: 8.0), roadDistances: false, service: 'ride')

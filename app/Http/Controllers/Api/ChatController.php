@@ -40,6 +40,10 @@ class ChatController extends ApiController
 
         $targetId = (int) $data['user_id'];
 
+        if (\App\Models\UserBlock::between($user->id, $targetId)) {
+            return response()->json(['data' => null, 'code' => 'blocked', 'message' => 'You can\'t message this person.'], 403);
+        }
+
         $conversation = ChatConversation::where(function ($q) use ($user, $targetId) {
             $q->where('passenger_id', $user->id)->where('driver_id', $targetId);
         })->orWhere(function ($q) use ($user, $targetId) {
@@ -93,6 +97,13 @@ class ChatController extends ApiController
             ->orderByDesc('updated_at')
             ->get();
 
+        // Chats with someone blocked (either way) are hidden.
+        $blocked = \App\Models\UserBlock::idsBlockedWith($user->id);
+        if ($blocked !== []) {
+            $conversations = $conversations->reject(fn (ChatConversation $c) =>
+                in_array($c->passenger_id === $user->id ? $c->driver_id : $c->passenger_id, $blocked, true))->values();
+        }
+
         return $this->success(['conversations' => $conversations]);
     }
 
@@ -138,6 +149,11 @@ class ChatController extends ApiController
             return response()->json(['data' => null, 'message' => 'Provide a message or attachment.'], 422);
         }
 
+        $otherId = $conversation->passenger_id === $user->id ? $conversation->driver_id : $conversation->passenger_id;
+        if (\App\Models\UserBlock::between($user->id, (int) $otherId)) {
+            return response()->json(['data' => null, 'code' => 'blocked', 'message' => 'You can\'t message this person.'], 403);
+        }
+
         $message = $this->saveMessage($request, $conversation->id, $user->id, $request->input('message'));
 
         $conversation->touch();
@@ -152,6 +168,7 @@ class ChatController extends ApiController
 
     private function saveMessage(Request $request, int $conversationId, int $senderId, ?string $text): ChatMessage
     {
+        $text = \App\Support\ContentFilter::clean($text);
         $type           = 'text';
         $attachmentUrl  = null;
         $attachmentName = null;

@@ -90,8 +90,10 @@ class DeliveryController extends ApiController
         // Deliveries this driver already declined or let time out don't come back.
         $dismissed = DriverMissedRequest::where('driver_id', $user->id)
             ->where('request_type', 'delivery')->pluck('request_id');
+        $blocked = \App\Models\UserBlock::idsBlockedWith($user->id);
 
         $deliveries = Delivery::with(['sender', 'vehicle'])
+            ->when($blocked !== [], fn ($q) => $q->whereNotIn('sender_id', $blocked))
             ->whereIn('status', ['requested', 'pending'])
             ->whereNull('driver_id')
             // Partner packages are for ROTEH staff only — and staff get nothing else.
@@ -565,6 +567,10 @@ class DeliveryController extends ApiController
                 'message' => 'ROTEH staff drivers deliver Partner packages only.',
                 'code'    => 'partner_only',
             ], 403);
+        }
+
+        if ($delivery->sender_id && \App\Models\UserBlock::between($user->id, (int) $delivery->sender_id)) {
+            return response()->json(['code' => 'blocked', 'message' => 'You can\'t take this job.'], 403);
         }
 
         // For partner-assigned deliveries, only the assigned driver can accept.
@@ -1217,7 +1223,7 @@ class DeliveryController extends ApiController
 
         $delivery->update([
             'rating'         => $data['rating'],
-            'rating_comment' => $data['rating_comment'] ?? null,
+            'rating_comment' => \App\Support\ContentFilter::clean($data['rating_comment'] ?? null),
         ]);
 
         // Update driver's cached aggregate rating (running average).

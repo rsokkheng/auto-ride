@@ -29,6 +29,10 @@ class ApiController extends Controller
             return null;
         }
 
+        if ($user->isSuspended()) {
+            return null;
+        }
+
         return $user;
     }
 

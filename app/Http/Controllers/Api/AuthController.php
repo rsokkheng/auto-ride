@@ -558,6 +558,14 @@ class AuthController extends ApiController
 
     protected function issueTokens(User $user): void
     {
+        // Every sign-in path (password, OTP, social, refresh) comes through here.
+        if ($user->isSuspended()) {
+            throw new \Illuminate\Http\Exceptions\HttpResponseException(response()->json([
+                'message' => 'This account has been suspended. Please contact ROTEH support.',
+                'code'    => 'account_suspended',
+            ], 403));
+        }
+
         $user->update([
             'api_token'                => Str::random(80),
             'refresh_token'            => Str::random(120),

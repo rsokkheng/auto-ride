@@ -19,4 +19,17 @@ class LegalPagesTest extends TestCase
             ->assertDontSee('CONTACT_EMAIL')
             ->assertDontSee('[EMAIL]');
     }
+
+    public function test_terms_are_public_and_state_zero_tolerance(): void
+    {
+        config(['mail.from.address' => 'support@roteh.test']);
+
+        $this->get('/terms')->assertOk()
+            ->assertSee('Terms of Service — ROTEH APP')
+            ->assertSee('លក្ខខណ្ឌប្រើប្រាស់')
+            ->assertSee('no tolerance', false)
+            ->assertSee('within 24 hours', false)
+            ->assertSee('mailto:support@roteh.test', false)
+            ->assertDontSee('CONTACT_EMAIL');
+    }
 }

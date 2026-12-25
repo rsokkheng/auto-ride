@@ -42,6 +42,22 @@ Route::get('/privacy', function () {
         ->header('Cache-Control', 'public, max-age=300');
 })->name('legal.privacy');
 
+// Public Terms of Service (TERMS_URL in the app). Users agree to them when they
+// sign up; they state the zero-tolerance rule for objectionable content (App
+// Store Guideline 1.2). Text: resources/legal/terms-of-service.md.
+Route::get('/terms', function () {
+    $email = e(config('mail.from.address'));
+    $md = str_replace('{{CONTACT_EMAIL}}', "[{$email}](mailto:{$email})",
+        file_get_contents(resource_path('legal/terms-of-service.md')));
+
+    return response()
+        ->view('legal', [
+            'title' => 'Terms of Service',
+            'html'  => \Illuminate\Support\Str::markdown($md, ['html_input' => 'strip', 'allow_unsafe_links' => false]),
+        ])
+        ->header('Cache-Control', 'public, max-age=300');
+})->name('legal.terms');
+
 Route::get('admin/login', [AdminController::class, 'showLogin'])->name('admin.login');
 Route::post('admin/login', [AdminController::class, 'login'])->middleware('throttle:login')->name('admin.login.post');
 Route::post('admin/logout', [AdminController::class, 'logout'])->name('admin.logout');
@@ -167,6 +183,13 @@ Route::prefix('admin')->middleware(\App\Http\Middleware\AdminAuth::class)->group
     Route::put('support/{ticket}', [AdminController::class, 'updateSupport'])->name('admin.support.update');
     Route::post('support/{ticket}/reply', [AdminController::class, 'replySupport'])->name('admin.support.reply');
     Route::delete('support/{ticket}', [AdminController::class, 'destroySupport'])->name('admin.support.destroy');
+
+    // User reports (chat / trip / rating reports from the app)
+    Route::get('user-reports', [\App\Http\Controllers\Admin\UserReportController::class, 'index'])->name('admin.user-reports');
+    Route::get('user-reports/{report}', [\App\Http\Controllers\Admin\UserReportController::class, 'show'])->name('admin.user-reports.show');
+    Route::put('user-reports/{report}', [\App\Http\Controllers\Admin\UserReportController::class, 'update'])->name('admin.user-reports.update');
+    Route::post('user-reports/{report}/suspend', [\App\Http\Controllers\Admin\UserReportController::class, 'suspend'])->name('admin.user-reports.suspend');
+    Route::post('users/{user}/unsuspend', [\App\Http\Controllers\Admin\UserReportController::class, 'unsuspend'])->name('admin.users.unsuspend');
 
     // Safety
     Route::get('safety', [AdminController::class, 'safety'])->name('admin.safety');

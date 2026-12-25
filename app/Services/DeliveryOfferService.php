@@ -48,10 +48,13 @@ class DeliveryOfferService
     {
         // Partner packages → ROTEH staff only; everything else → never staff.
         $service = $delivery->partner_id ? 'partner' : ($delivery->service_type ?? 'delivery');
+        // Drivers blocked with the sender (either way) are never offered the job.
+        $blocked = $delivery->sender_id ? \App\Models\UserBlock::idsBlockedWith((int) $delivery->sender_id) : [];
 
         if ($delivery->pickup_lat === null || $delivery->pickup_lng === null) {
             return User::where('role', 'driver')->where('available', true)->withoutActiveTrip()
-                ->acceptingService($service)->withMinBalance()->whereNotNull('fcm_token')->get();
+                ->acceptingService($service)->withMinBalance()->whereNotNull('fcm_token')
+                ->when($blocked !== [], fn ($q) => $q->whereNotIn('id', $blocked))->get();
         }
 
         $radiusKm = (float) PricingSetting::get('delivery_match_radius_km', config('delivery.match_radius_km', 30));
@@ -60,6 +63,7 @@ class DeliveryOfferService
         return $nearby === []
             ? collect()
             : User::whereIn('id', array_keys($nearby))->where('role', 'driver')->where('available', true)->withoutActiveTrip()
-                ->acceptingService($service)->withMinBalance()->get();
+                ->acceptingService($service)->withMinBalance()
+                ->when($blocked !== [], fn ($q) => $q->whereNotIn('id', $blocked))->get();
     }
 }

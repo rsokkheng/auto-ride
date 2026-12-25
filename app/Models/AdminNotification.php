@@ -20,6 +20,7 @@ class AdminNotification extends Model
     public const PAYMENT_SUCCESS = 'PAYMENT_SUCCESS';
     public const ORDER_CANCELLED = 'ORDER_CANCELLED';
     public const SOS_ALERT       = 'SOS_ALERT';
+    public const USER_REPORT     = 'USER_REPORT';
 
     public const CATEGORIES = ['purchase', 'rental', 'system'];
 
@@ -30,11 +31,13 @@ class AdminNotification extends Model
         self::PAYMENT_SUCCESS => ['fa-circle-dollar-to-slot', 'blue'],
         self::ORDER_CANCELLED => ['fa-ban', 'amber'],
         self::SOS_ALERT       => ['fa-triangle-exclamation', 'red'],
+        self::USER_REPORT     => ['fa-flag', 'amber'],
     ];
 
     public const KIND_MARKETPLACE = 'marketplace_order';
     public const KIND_CAR_RENTAL  = 'car_rental';
     public const KIND_SAFETY      = 'safety_incident';
+    public const KIND_REPORT      = 'user_report';
 
     protected $fillable = [
         'user_id',
@@ -80,6 +83,7 @@ class AdminNotification extends Model
         return match ($this->order_kind) {
             self::KIND_CAR_RENTAL => route('admin.car-rentals', ['id' => $this->order_id]),
             self::KIND_SAFETY     => route('admin.safety.show', $this->order_id),
+            self::KIND_REPORT     => route('admin.user-reports.show', $this->order_id),
             default               => route('admin.marketplace-orders', ['id' => $this->order_id]),
         };
     }

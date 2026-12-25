@@ -186,6 +186,22 @@ class AdminNotifications
         );
     }
 
+    /** A user reported another user from the app: every admin, at once (reviewed within 24 h). */
+    public static function userReported(\App\Models\UserReport $r): void
+    {
+        $r->loadMissing('reporter', 'reportedUser');
+        $reported = $r->reportedUser?->name ?? 'User #' . $r->reported_user_id;
+        $reporter = $r->reporter?->name ?? 'User #' . $r->reporter_id;
+
+        self::later(fn () => self::notify(
+            AdminNotification::USER_REPORT, 'system', AdminNotification::KIND_REPORT, $r->id,
+            'User reported: ' . ucfirst($r->reason),
+            $reported . ' · reported by ' . $reporter,
+            ['detail' => \Illuminate\Support\Str::limit((string) ($r->message_text ?: $r->details), 120), 'customer' => $reporter],
+            User::where('role', 'admin')->get(),
+        ));
+    }
+
     // ── Shared ────────────────────────────────────────────────────────────────
 
     private static function notify(string $type, string $category, string $kind, int $orderId, string $title, string $message, array $data, ?Collection $to = null): void

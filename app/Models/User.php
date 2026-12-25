@@ -12,7 +12,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'username', 'email', 'password', 'phone', 'phone_verified_at', 'avatar', 'role', 'driver_type', 'company_name', 'company_id', 'salary', 'commission_rate', 'api_token', 'refresh_token', 'token_expires_at', 'refresh_token_expires_at', 'available', 'accepts_rides', 'accepts_deliveries', 'accepts_rentals', 'status_note', 'wallet_balance', 'current_latitude', 'current_longitude', 'rating', 'total_ratings', 'approval_status', 'approved_at', 'cancellation_count', 'cancellation_penalty_until', 'penalty_until', 'penalty_reason', 'proxy_phone', 'fcm_token', 'referral_code', 'referred_by', 'city', 'service_zone', 'social_provider', 'social_id', 'current_streak', 'longest_streak', 'last_trip_date', 'current_5star_streak', 'loyalty_points', 'membership_tier_id', 'onboarding_completed_at', 'onboarding_steps', 'accessibility_settings'])]
+#[Fillable(['name', 'username', 'email', 'password', 'phone', 'phone_verified_at', 'avatar', 'role', 'driver_type', 'company_name', 'company_id', 'salary', 'commission_rate', 'api_token', 'refresh_token', 'token_expires_at', 'refresh_token_expires_at', 'available', 'accepts_rides', 'accepts_deliveries', 'accepts_rentals', 'status_note', 'wallet_balance', 'current_latitude', 'current_longitude', 'rating', 'total_ratings', 'approval_status', 'approved_at', 'cancellation_count', 'cancellation_penalty_until', 'penalty_until', 'penalty_reason', 'proxy_phone', 'fcm_token', 'referral_code', 'referred_by', 'city', 'service_zone', 'social_provider', 'social_id', 'current_streak', 'longest_streak', 'last_trip_date', 'current_5star_streak', 'loyalty_points', 'membership_tier_id', 'onboarding_completed_at', 'onboarding_steps', 'accessibility_settings', 'suspended_at', 'suspension_reason'])]
 #[Hidden(['password', 'remember_token', 'api_token', 'refresh_token'])]
 class User extends Authenticatable
 {
@@ -51,6 +51,7 @@ class User extends Authenticatable
             'onboarding_completed_at'     => 'datetime',
             'onboarding_steps'            => 'array',
             'accessibility_settings'      => 'array',
+            'suspended_at'                => 'datetime',
         ];
     }
 
@@ -172,6 +173,12 @@ class User extends Authenticatable
      * rides), so existing ride drivers are untouched.
      */
     public const STAFF_TYPE = 'staff';
+
+    /** Suspended by an admin (e.g. after a report): can't sign in or use the API. */
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
+    }
 
     public function isSalariedStaff(): bool
     {

@@ -105,6 +105,7 @@
                 $pendingPackages   = rescue(fn() => \App\Models\Delivery::whereNotNull('partner_id')->where(fn ($q) => $q->where('status', 'created')->orWhere('status', 'at_office'))->count(), 0, false);
                 $pendingTopup      = rescue(fn() => \App\Models\TopUpRequest::where('status','pending')->count(), 0, false);
                 $pendingWithdraw   = rescue(fn() => \App\Models\WithdrawalRequest::where('status','pending')->count(), 0, false);
+                $openReportCount   = rescue(fn() => \App\Models\UserReport::where('status','open')->count(), 0, false);
 
                 $needsReplyCount = rescue(function () {
                     return \App\Models\SupportTicket::whereIn('status', ['open', 'in_progress'])
@@ -202,6 +203,7 @@
                     ['header' => 'Support', 'items' => [
                         ['Support Tickets', 'fa-headset',       'admin.support', ['admin.support*'], $needsReplyCount, 'badge-danger'],
                         ['Safety',          'fa-shield-halved', 'admin.safety',  ['admin.safety']],
+                        ['User Reports',    'fa-flag',          'admin.user-reports', ['admin.user-reports*'], $openReportCount ?? 0, 'badge-warning'],
                     ]],
                     ['header' => 'System', 'items' => [
                         ['Roles & Permissions', 'fa-user-shield', 'admin.roles', ['admin.roles*'], 0, '', 'manage-roles'],

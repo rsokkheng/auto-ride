@@ -250,8 +250,10 @@ class RideController extends ApiController
             ->merge(DriverMissedRequest::where('driver_id', $user->id)
                 ->where('request_type', 'ride')->pluck('request_id'))
             ->unique()->values();
+        $blocked = \App\Models\UserBlock::idsBlockedWith($user->id);
 
         $rides = Ride::with(['passenger', 'vehicle'])
+            ->when($blocked !== [], fn ($q) => $q->whereNotIn('passenger_id', $blocked))
             ->where('status', Ride::STATUS_REQUESTED)
             ->whereNull('driver_id')
             ->when($busy, fn ($q) => $q->whereRaw('1 = 0'))
@@ -602,6 +604,10 @@ class RideController extends ApiController
 
         if ($ride->driver_id && $ride->driver_id !== $user->id) {
             return response()->json(['data' => null, 'message' => 'Ride already claimed by another driver.'], 422);
+        }
+
+        if (\App\Models\UserBlock::between($user->id, (int) $ride->passenger_id)) {
+            return response()->json(['data' => null, 'code' => 'blocked', 'message' => 'You can\'t take this ride.'], 403);
         }
 
         if ($user->isSalariedStaff()) {
@@ -1157,7 +1163,7 @@ class RideController extends ApiController
 
         $ride->update([
             'rating'         => $data['rating'],
-            'rating_comment' => $data['comment'] ?? null,
+            'rating_comment' => \App\Support\ContentFilter::clean($data['comment'] ?? null),
         ]);
 
         // Update driver's overall rating (rolling average) and 5-star streak.
@@ -1312,7 +1318,7 @@ class RideController extends ApiController
 
         $ride->update([
             'passenger_rating'         => $data['rating'],
-            'passenger_rating_comment' => $data['comment'] ?? null,
+            'passenger_rating_comment' => \App\Support\ContentFilter::clean($data['comment'] ?? null),
             'passenger_rated_at'       => now(),
         ]);
 

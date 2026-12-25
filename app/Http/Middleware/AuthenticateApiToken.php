@@ -20,7 +20,7 @@ class AuthenticateApiToken
 
         $user = $token ? User::where('api_token', $token)->first() : null;
 
-        if (! $user || ($user->token_expires_at && now()->isAfter($user->token_expires_at))) {
+        if (! $user || ($user->token_expires_at && now()->isAfter($user->token_expires_at)) || $user->isSuspended()) {
             return response()->json(['message' => 'Unauthenticated.'], 401);
         }
 

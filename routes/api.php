@@ -56,6 +56,12 @@ Route::prefix('v1')->group(function () {
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
     Route::post('auth/logout', [AuthController::class, 'logout']);
     Route::delete('auth/account', [AuthController::class, 'deleteAccount']);
+
+    // Report / block another user (App Store Guideline 1.2)
+    Route::post('reports', [\App\Http\Controllers\Api\ModerationController::class, 'report'])->middleware('throttle:20,60');
+    Route::get('blocks', [\App\Http\Controllers\Api\ModerationController::class, 'blocks']);
+    Route::post('blocks', [\App\Http\Controllers\Api\ModerationController::class, 'block'])->middleware('throttle:30,60');
+    Route::delete('blocks/{userId}', [\App\Http\Controllers\Api\ModerationController::class, 'unblock'])->whereNumber('userId');
     Route::post('auth/refresh', [AuthController::class, 'refreshToken']);
     Route::get('auth/me', [AuthController::class, 'me']);
     Route::get('auth/avatar', [AuthController::class, 'getAvatar']);
